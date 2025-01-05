@@ -1,0 +1,270 @@
+substitutions:
+  name: esphome-web-213be8
+  friendly_name: Bathroom Display
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2024.6.0
+  name_add_mac_suffix: false
+  project:
+    name: esphome.web
+    version: dev
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+
+# HomeAssistant Sensors
+sensor:
+  - platform: homeassistant
+    name: "Weather Temperature"
+    entity_id: weather.home
+    attribute: temperature
+    id: weather_temperature
+    internal: true
+    
+text_sensor:
+  - platform: homeassistant
+    name: "Weather State"
+    entity_id: weather.home
+    id: weather_state
+    internal: true
+  - platform: homeassistant
+    name: "Crypto's Calendar"
+    entity_id: sensor.crypto_calendar
+    id: calendar_crypto
+    internal: true
+  - platform: homeassistant
+    name: "Crypto's Calendar Start Time"
+    entity_id: sensor.crypto_calendar
+    attribute: start_time
+    id: calendar_crypto_start
+    internal: true
+  - platform: homeassistant
+    name: "Crypto's Calendar End Time"
+    entity_id: sensor.crypto_calendar
+    attribute: end_time
+    id: calendar_crypto_end
+    internal: true
+  - platform: homeassistant
+    name: "Sun"
+    entity_id: sun.sun
+    id: sun
+    internal: true
+  - platform: homeassistant
+    name: "Sunrise"
+    entity_id: sensor.sunrise_time_local
+    id: sunrise_time
+    internal: true
+  - platform: homeassistant
+    name: "Sunset"
+    entity_id: sensor.sunset_time_local
+    id: sunset_time
+    internal: true
+
+binary_sensor:
+  - platform: homeassistant
+    name: "Crypto's Calendar All Day"
+    entity_id: sensor.crypto_calendar
+    attribute: all_day
+    id: calendar_crypto_all_day
+    internal: true
+  
+time:
+  - platform: homeassistant
+    id: datetime
+    timezone: "America/Los_Angeles"
+
+# Resources
+font:
+  - file: "fonts/Roboto-Bold.ttf"
+    id: roboto_header_bold
+    size: 64
+  - file: "fonts/Roboto-Regular.ttf"
+    id: roboto_header_regular
+    size: 48
+  - file: "fonts/Roboto-Regular.ttf"
+    id: roboto_text
+    size: 24
+  - file: "fonts/Roboto-Regular.ttf"
+    id: roboto_text_small
+    size: 16
+  - file: "fonts/Roboto-Regular.ttf"
+    id: roboto_debug
+    size: 12
+
+image:
+  - file: "images/weather/64x64/solidblack/sunny.png"
+    id: sunny
+    type: TRANSPARENT_BINARY
+  - file: "images/weather/64x64/solidblack/fog.png"
+    id: foggy
+    type: TRANSPARENT_BINARY
+  - file: "images/weather/64x64/solidblack/rain.png"
+    id: rainy
+    type: TRANSPARENT_BINARY
+  - file: "images/weather/64x64/solidblack/cloudy.png"
+    id: cloudy
+    type: TRANSPARENT_BINARY
+  - file: "images/weather/64x64/solidblack/partlycloudy.png"
+    id: partlycloudy
+    type: TRANSPARENT_BINARY
+  - file: "images/weather/64x64/solidblack/nt_partlycloudy.png"
+    id: nt_partlycloudy
+    type: TRANSPARENT_BINARY
+  - file: "images/weather/64x64/solidblack/unknown.png"
+    id: unknown
+    type: TRANSPARENT_BINARY
+  - file: mdi:calendar
+    id: calendar
+    type: TRANSPARENT_BINARY
+    resize: 64x64
+  - file: "images/other/sunset.png"
+    id: sunset_icon
+    type: TRANSPARENT_BINARY
+    resize: 48x48
+  - file: "images/other/sunrise.png"
+    id: sunrise_icon
+    type: TRANSPARENT_BINARY
+    resize: 48x48
+
+# Display
+spi:
+  clk_pin: 13
+  mosi_pin: 14
+
+display:
+  - platform: waveshare_epaper
+    cs_pin: 15
+    dc_pin: 27
+    busy_pin:
+      number: 25
+      inverted: true
+    reset_pin: 26
+    model: 7.50inV2
+    update_interval: 60s
+    lambda: |-
+      it.fill(Color::BLACK);
+      const bool debug = false;
+      const int weather_x = 0;
+      const int weather_y = 85;
+      const int image_size = 64;
+      const int big_font_size = 64;
+      const int regular_font_size = 24;
+      const int small_font_size = 16;
+      const int padding = 9;
+      const int line_y = 300;
+      const int calendar_height = line_y + ((it.get_height() - line_y) / 2);
+      const int circle_radius = 24;
+      const int circle_x = (circle_radius / 2) + (2 * padding);  // Center X coordinate for the circle
+      const int circle_y = calendar_height + circle_radius + padding;  // Center Y coordinate for the circle
+
+      // Clock
+      setenv("TZ", "America/Los_Angeles", 1); // e.g., "TZ=America/Los_Angeles"
+      tzset();
+      it.strftime(it.get_width() / 2, 0, id(roboto_header_bold), TextAlign::TOP_CENTER, "%I:%M %p %a %x", id(datetime).now());
+
+      // Parse Times
+      struct tm crypto_event_start_time_struct;
+      memset(&crypto_event_start_time_struct, 0, sizeof(struct tm));
+      strptime(id(calendar_crypto_start).state.c_str(), "%Y-%m-%d %H:%M:%S", &crypto_event_start_time_struct);
+
+      struct tm crypto_event_end_time_struct;
+      memset(&crypto_event_end_time_struct, 0, sizeof(struct tm));
+      strptime(id(calendar_crypto_end).state.c_str(), "%Y-%m-%d %H:%M:%S", &crypto_event_end_time_struct);
+
+      char crypto_event_start_time_buffer[8] = {};
+      strftime(crypto_event_start_time_buffer, sizeof(crypto_event_start_time_buffer), "%I:%M %p", &crypto_event_start_time_struct);
+      
+      char crypto_event_start_date_buffer[8] = {};
+      strftime(crypto_event_start_date_buffer, sizeof(crypto_event_start_date_buffer), "%d", &crypto_event_start_time_struct);
+
+      char crypto_event_start_weekday_buffer[8] = {};
+      strftime(crypto_event_start_weekday_buffer, sizeof(crypto_event_start_weekday_buffer), "%a", &crypto_event_start_time_struct);
+
+      char crypto_event_end_time_buffer[8] = {};
+      strftime(crypto_event_end_time_buffer, sizeof(crypto_event_end_time_buffer), "%I:%M %p", &crypto_event_end_time_struct);
+
+      // Weather
+      if (id(weather_state).state == "rainy") {
+        it.image(weather_x, weather_y, id(rainy));
+      } else if (id(weather_state).state == "sunny") {
+        it.image(weather_x, weather_y, id(sunny));
+      } else if (id(weather_state).state == "cloudy") {
+        it.image(weather_x, weather_y, id(cloudy));
+      } else if (id(weather_state).state == "foggy") {
+        it.image(weather_x, weather_y, id(foggy));
+      } else if (id(weather_state).state == "partlycloudy") {
+        if (id(sun).state == "below_horizon") {
+          it.image(weather_x, weather_y, id(nt_partlycloudy));
+        } else {
+          it.image(weather_x, weather_y, id(partlycloudy));
+        }
+      } else {
+        it.image(weather_x, weather_y, id(unknown));
+      }
+      it.printf(image_size + padding, weather_y, id(roboto_header_regular), Color::WHITE, "%.0f°F", id(weather_temperature).state);
+      if (debug) {
+        it.printf(32, weather_y + image_size - 8, id(roboto_debug), Color::WHITE, TextAlign::TOP_CENTER, "%s", id(weather_state).state.c_str());
+      }
+
+      // Sunrise and sunset
+      it.image(3 * (it.get_width() / 4), weather_y, id(sunrise_icon));
+      it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), weather_y + 24, id(roboto_text), Color::WHITE, TextAlign::CENTER_VERTICAL, "%s", id(sunrise_time).state.c_str());
+      it.image(3 * (it.get_width() / 4), weather_y + 24 + (2 * padding), id(sunset_icon));
+      it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), weather_y + 48 + (2 * padding), id(roboto_text), Color::WHITE, TextAlign::CENTER_VERTICAL, "%s", id(sunset_time).state.c_str());
+      
+      // Calendar icons and text
+      it.line(0, line_y, it.get_width(), line_y, Color::WHITE);
+      it.line(it.get_width() / 2, line_y, it.get_width() / 2, it.get_height(), Color::WHITE);
+      it.image(0, line_y + padding, id(calendar));
+      it.printf(image_size + padding, line_y + padding, id(roboto_header_regular), Color::WHITE, "Crypto");
+      it.image(it.get_width() / 2, line_y + padding, id(calendar));
+      it.printf((it.get_width() / 2) + image_size + padding, line_y + padding, id(roboto_header_regular), Color::WHITE, "Tinker");
+      
+      // Crypto calendar
+      it.circle(circle_x, circle_y, circle_radius, Color::WHITE);
+      it.printf(circle_x, circle_y - circle_radius - regular_font_size, id(roboto_text_small), Color::WHITE, TextAlign::TOP_CENTER, "%s", crypto_event_start_weekday_buffer);
+      it.printf(circle_x, circle_y, id(roboto_text), Color::WHITE, TextAlign::CENTER, "%s", crypto_event_start_date_buffer);
+
+      it.printf(circle_x + circle_radius + (2 * padding), circle_y - (padding / 2), id(roboto_text), Color::WHITE, TextAlign::BOTTOM, "%s", id(calendar_crypto).state.c_str());
+      if (id(calendar_crypto_all_day).state) {
+        it.printf(circle_x + circle_radius + (2 * padding), circle_y + (padding / 2), id(roboto_text_small), Color::WHITE, TextAlign::TOP, "%s", "All day");
+      } else { 
+        it.printf(circle_x + circle_radius + (2 * padding), circle_y + (padding / 2), id(roboto_text_small), Color::WHITE, TextAlign::TOP, "%s - %s", crypto_event_start_time_buffer, crypto_event_end_time_buffer);
+      }
+
+# Enable logging
+logger:
+
+# Enable Home Assistant API
+api:
+
+# Allow Over-The-Air updates
+ota:
+- platform: esphome
+
+# Allow provisioning Wi-Fi via serial
+improv_serial:
+
+wifi:
+  # Set up a wifi access point
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+# In combination with the `ap` this allows the user
+# to provision wifi credentials to the device via WiFi AP.
+captive_portal:
+
+dashboard_import:
+  package_import_url: github://esphome/example-configs/esphome-web/esp32.yaml@main
+  import_full_config: true
+
+# To have a "next url" for improv serial
+web_server:
+
+
+
