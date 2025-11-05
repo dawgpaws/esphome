@@ -162,57 +162,41 @@ font:
     size: 12
 
 image:
-  - file: "images/weather/64x64/solidblack/sunny.png"
-    id: sunny
-    type: RGB565
-  - file: "images/weather/64x64/solidblack/fog.png"
-    id: foggy
+  defaults:
     type: BINARY
-  - file: "images/weather/64x64/solidblack/rain.png"
+    transparency: chroma_key
+    resize: 64x64
+    dither: FLOYDSTEINBERG
+  images:
+  - file: mdi:weather-sunny
+    id: sunny
+  - file: mdi:weather-fog
+    id: foggy
+  - file: mdi:weather-rainy
     id: rainy
-    type: RGB565
-  - file: "images/weather/64x64/solidblack/cloudy.png"
+  - file: mdi:weather-cloudy
     id: cloudy
-    type: RGB565
-  - file: "images/weather/64x64/solidblack/partlycloudy.png"
+  - file: mdi:weather-partly-cloudy
     id: partlycloudy
-    type: RGB565
-  - file: "images/weather/64x64/solidblack/nt_partlycloudy.png"
+  - file: mdi:weather-night-partly-cloudy
     id: nt_partlycloudy
-    type: RGB565
-  - file: "images/weather/64x64/solidblack/clear.png"
+  - file: mdi:weather-sunny
     id: clear
-    type: RGB565
-  - file: "images/weather/64x64/solidblack/nt_clear.png"
+  - file: mdi:weather-night
     id: nt_clear
-    type: RGB565
-  - file: "images/weather/64x64/solidblack/unknown.png"
+  - file: mdi:weather-cloudy-alert
     id: unknown
-    type: RGB565
   - file: mdi:email
     id: message_icon
-    type: BINARY
-    transparency: chroma_key
-    resize: 64x64
   - file: mdi:calendar
     id: calendar
-    type: BINARY
-    transparency: chroma_key
-    resize: 64x64
   - file: mdi:weather-night
     id: bedtime_icon
-    type: BINARY
-    transparency: chroma_key
-    resize: 64x64
   - file: "images/other/sunset.png"
     id: sunset_icon
-    type: BINARY
-    transparency: chroma_key
     resize: 48x48
   - file: "images/other/sunrise.png"
     id: sunrise_icon
-    type: BINARY
-    transparency: chroma_key
     resize: 48x48
 
 # Display
@@ -244,7 +228,7 @@ display:
       inverted: true
     reset_pin: 26
     model: 7.50inV2
-    update_interval: 300s
+    update_interval: 30s
     lambda: |-
       it.fill(Color::BLACK);
       const bool debug = false;
@@ -264,8 +248,6 @@ display:
       const int calendar_circle_y = calendar_height + circle_radius + (2 * padding);  // Center Y coordinate for the circle
 
       // Clock
-      // setenv("TZ", "America/Los_Angeles", 1); // e.g., "TZ=America/Los_Angeles"
-      // tzset();      
       if (id(bedtime).state) {
         it.image(0, 0, id(bedtime_icon));
         it.printf(image_size + padding, 0, id(roboto_header_bold), Color::WHITE, "It's bedtime!");
