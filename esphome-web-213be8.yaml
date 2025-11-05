@@ -19,18 +19,64 @@ esp32:
 
 # HomeAssistant Sensors
 sensor:
+  - platform: adc
+    pin: A4  # Replace with your ESP's analog pin
+    name: "Ambient Light Level"
+    id: ambient_light_level
+    attenuation: auto
+    update_interval: 1s
   - platform: homeassistant
     name: "Weather Temperature"
     entity_id: weather.home
     attribute: temperature
     id: weather_temperature
     internal: true
+  - platform: homeassistant
+    name: "Weather Temperature High"
+    entity_id: input_number.forecast_temp_high
+    id: weather_temperature_high
+    internal: true
+  - platform: homeassistant
+    name: "Weather Temperature Low"
+    entity_id: input_number.forecast_temp_low
+    id: weather_temperature_low
+    internal: true
+  - platform: homeassistant
+    name: "Weather Precipitation"
+    entity_id: input_number.forecast_precipitation
+    id: weather_precipitation
+    internal: true
     
 text_sensor:
+  - platform: homeassistant
+    name: "Message"
+    entity_id: input_text.bathroom_display_message
+    id: message_text
+    internal: true
   - platform: homeassistant
     name: "Weather State"
     entity_id: weather.home
     id: weather_state
+    internal: true
+  - platform: homeassistant
+    name: "Weather Forecast"
+    entity_id: input_text.nws_forecast
+    id: nws_forecast
+    internal: true
+  - platform: homeassistant
+    name: "Sun"
+    entity_id: sun.sun
+    id: sun
+    internal: true
+  - platform: homeassistant
+    name: "Sunrise"
+    entity_id: sensor.sunrise_time_local
+    id: sunrise_time
+    internal: true
+  - platform: homeassistant
+    name: "Sunset"
+    entity_id: sensor.sunset_time_local
+    id: sunset_time
     internal: true
   - platform: homeassistant
     name: "Crypto's Calendar"
@@ -50,19 +96,22 @@ text_sensor:
     id: calendar_crypto_end
     internal: true
   - platform: homeassistant
-    name: "Sun"
-    entity_id: sun.sun
-    id: sun
+    name: "Dawg's Calendar"
+    entity_id: calendar.dawg
+    attribute: message
+    id: calendar_dawg
     internal: true
   - platform: homeassistant
-    name: "Sunrise"
-    entity_id: sensor.sunrise_time_local
-    id: sunrise_time
+    name: "Dawg's Calendar Start Time"
+    entity_id: calendar.dawg
+    attribute: start_time
+    id: calendar_dawg_start
     internal: true
   - platform: homeassistant
-    name: "Sunset"
-    entity_id: sensor.sunset_time_local
-    id: sunset_time
+    name: "Dawg's Calendar End Time"
+    entity_id: calendar.dawg
+    attribute: end_time
+    id: calendar_dawg_end
     internal: true
 
 binary_sensor:
@@ -72,11 +121,27 @@ binary_sensor:
     attribute: all_day
     id: calendar_crypto_all_day
     internal: true
+  - platform: homeassistant
+    name: "Dawg's Calendar All Day"
+    entity_id: calendar.dawg
+    attribute: all_day
+    id: calendar_dawg_all_day
+    internal: true
+  - platform: homeassistant
+    name: "Bedtime"
+    entity_id: input_boolean.sleep_mode
+    id: bedtime
+    internal: true
+  - platform: homeassistant
+    name: "Clock Brightness"
+    entity_id: input_boolean.bathroom_display_brightness
+    id: clock_brightness
+    internal: true
   
 time:
   - platform: homeassistant
     id: datetime
-    timezone: "America/Los_Angeles"
+    timezone: "America/Los_Angeles" # Seems to auto-detect this now?
 
 # Resources
 font:
@@ -99,36 +164,55 @@ font:
 image:
   - file: "images/weather/64x64/solidblack/sunny.png"
     id: sunny
-    type: TRANSPARENT_BINARY
+    type: RGB565
   - file: "images/weather/64x64/solidblack/fog.png"
     id: foggy
-    type: TRANSPARENT_BINARY
+    type: BINARY
   - file: "images/weather/64x64/solidblack/rain.png"
     id: rainy
-    type: TRANSPARENT_BINARY
+    type: RGB565
   - file: "images/weather/64x64/solidblack/cloudy.png"
     id: cloudy
-    type: TRANSPARENT_BINARY
+    type: RGB565
   - file: "images/weather/64x64/solidblack/partlycloudy.png"
     id: partlycloudy
-    type: TRANSPARENT_BINARY
+    type: RGB565
   - file: "images/weather/64x64/solidblack/nt_partlycloudy.png"
     id: nt_partlycloudy
-    type: TRANSPARENT_BINARY
+    type: RGB565
+  - file: "images/weather/64x64/solidblack/clear.png"
+    id: clear
+    type: RGB565
+  - file: "images/weather/64x64/solidblack/nt_clear.png"
+    id: nt_clear
+    type: RGB565
   - file: "images/weather/64x64/solidblack/unknown.png"
     id: unknown
-    type: TRANSPARENT_BINARY
+    type: RGB565
+  - file: mdi:email
+    id: message_icon
+    type: BINARY
+    transparency: chroma_key
+    resize: 64x64
   - file: mdi:calendar
     id: calendar
-    type: TRANSPARENT_BINARY
+    type: BINARY
+    transparency: chroma_key
+    resize: 64x64
+  - file: mdi:weather-night
+    id: bedtime_icon
+    type: BINARY
+    transparency: chroma_key
     resize: 64x64
   - file: "images/other/sunset.png"
     id: sunset_icon
-    type: TRANSPARENT_BINARY
+    type: BINARY
+    transparency: chroma_key
     resize: 48x48
   - file: "images/other/sunrise.png"
     id: sunrise_icon
-    type: TRANSPARENT_BINARY
+    type: BINARY
+    transparency: chroma_key
     resize: 48x48
 
 # Display
@@ -136,7 +220,22 @@ spi:
   clk_pin: 13
   mosi_pin: 14
 
+
 display:
+  - platform: tm1637
+    id: tm1637_display
+    clk_pin: 17
+    dio_pin: 33
+    length: 4
+    update_interval: 1s
+    lambda: |-
+        static int i = 0;
+        i++;
+        if ((i & 1) == 0) { // i is even, bitwise AND operation
+          it.strftime("%I.%M", id(datetime).now());
+        } else {
+          it.strftime("%I%M", id(datetime).now());
+        }
   - platform: waveshare_epaper
     cs_pin: 15
     dc_pin: 27
@@ -145,28 +244,36 @@ display:
       inverted: true
     reset_pin: 26
     model: 7.50inV2
-    update_interval: 60s
+    update_interval: 300s
     lambda: |-
       it.fill(Color::BLACK);
       const bool debug = false;
-      const int weather_x = 0;
-      const int weather_y = 85;
       const int image_size = 64;
       const int big_font_size = 64;
       const int regular_font_size = 24;
       const int small_font_size = 16;
       const int padding = 9;
-      const int line_y = 300;
-      const int calendar_height = line_y + ((it.get_height() - line_y) / 2);
+      const int message_line_y = 218;
+      const int weather_x = 0;
+      const int weather_y = (message_line_y - big_font_size) / 2 + (big_font_size / 2);
+      const int calendar_line_y = 300;
+      const int calendar_height = calendar_line_y + ((it.get_height() - calendar_line_y) / 2);
       const int circle_radius = 24;
-      const int circle_x = (circle_radius / 2) + (2 * padding);  // Center X coordinate for the circle
-      const int circle_y = calendar_height + circle_radius + padding;  // Center Y coordinate for the circle
+      const int crypto_calendar_circle_x = (circle_radius / 2) + (2 * padding);  // Center X coordinate for the circle
+      const int dawg_calendar_circle_x = crypto_calendar_circle_x + (it.get_width() / 2);
+      const int calendar_circle_y = calendar_height + circle_radius + (2 * padding);  // Center Y coordinate for the circle
 
       // Clock
-      setenv("TZ", "America/Los_Angeles", 1); // e.g., "TZ=America/Los_Angeles"
-      tzset();
-      it.strftime(it.get_width() / 2, 0, id(roboto_header_bold), TextAlign::TOP_CENTER, "%I:%M %p %a %x", id(datetime).now());
-
+      // setenv("TZ", "America/Los_Angeles", 1); // e.g., "TZ=America/Los_Angeles"
+      // tzset();      
+      if (id(bedtime).state) {
+        it.image(0, 0, id(bedtime_icon));
+        it.printf(image_size + padding, 0, id(roboto_header_bold), Color::WHITE, "It's bedtime!");
+      } else {
+        it.strftime(it.get_width() / 2, 0, id(roboto_header_bold), TextAlign::TOP_CENTER, "%a %x", id(datetime).now());
+      }
+      
+      
       // Parse Times
       struct tm crypto_event_start_time_struct;
       memset(&crypto_event_start_time_struct, 0, sizeof(struct tm));
@@ -176,17 +283,37 @@ display:
       memset(&crypto_event_end_time_struct, 0, sizeof(struct tm));
       strptime(id(calendar_crypto_end).state.c_str(), "%Y-%m-%d %H:%M:%S", &crypto_event_end_time_struct);
 
-      char crypto_event_start_time_buffer[8] = {};
+      char crypto_event_start_time_buffer[12] = {};
       strftime(crypto_event_start_time_buffer, sizeof(crypto_event_start_time_buffer), "%I:%M %p", &crypto_event_start_time_struct);
       
-      char crypto_event_start_date_buffer[8] = {};
+      char crypto_event_start_date_buffer[12] = {};
       strftime(crypto_event_start_date_buffer, sizeof(crypto_event_start_date_buffer), "%d", &crypto_event_start_time_struct);
 
       char crypto_event_start_weekday_buffer[8] = {};
       strftime(crypto_event_start_weekday_buffer, sizeof(crypto_event_start_weekday_buffer), "%a", &crypto_event_start_time_struct);
 
-      char crypto_event_end_time_buffer[8] = {};
+      char crypto_event_end_time_buffer[12] = {};
       strftime(crypto_event_end_time_buffer, sizeof(crypto_event_end_time_buffer), "%I:%M %p", &crypto_event_end_time_struct);
+
+      struct tm dawg_event_start_time_struct;
+      memset(&dawg_event_start_time_struct, 0, sizeof(struct tm));
+      strptime(id(calendar_dawg_start).state.c_str(), "%Y-%m-%d %H:%M:%S", &dawg_event_start_time_struct);
+
+      struct tm dawg_event_end_time_struct;
+      memset(&dawg_event_end_time_struct, 0, sizeof(struct tm));
+      strptime(id(calendar_dawg_end).state.c_str(), "%Y-%m-%d %H:%M:%S", &dawg_event_end_time_struct);
+
+      char dawg_event_start_time_buffer[12] = {};
+      strftime(dawg_event_start_time_buffer, sizeof(dawg_event_start_time_buffer), "%I:%M %p", &dawg_event_start_time_struct);
+
+      char dawg_event_start_date_buffer[12] = {};
+      strftime(dawg_event_start_date_buffer, sizeof(dawg_event_start_date_buffer), "%d", &dawg_event_start_time_struct);
+
+      char dawg_event_start_weekday_buffer[8] = {};
+      strftime(dawg_event_start_weekday_buffer, sizeof(dawg_event_start_weekday_buffer), "%a", &dawg_event_start_time_struct);
+
+      char dawg_event_end_time_buffer[12] = {};
+      strftime(dawg_event_end_time_buffer, sizeof(dawg_event_end_time_buffer), "%I:%M %p", &dawg_event_end_time_struct);
 
       // Weather
       if (id(weather_state).state == "rainy") {
@@ -203,39 +330,81 @@ display:
         } else {
           it.image(weather_x, weather_y, id(partlycloudy));
         }
+      } else if (id(weather_state).state == "clear-night") {
+        it.image(weather_x, weather_y, id(nt_clear));
       } else {
         it.image(weather_x, weather_y, id(unknown));
+        it.printf(weather_x, weather_y + image_size - 8, id(roboto_debug), Color::WHITE, "%s", id(weather_state).state.c_str());
       }
-      it.printf(image_size + padding, weather_y, id(roboto_header_regular), Color::WHITE, "%.0f°F", id(weather_temperature).state);
-      if (debug) {
-        it.printf(32, weather_y + image_size - 8, id(roboto_debug), Color::WHITE, TextAlign::TOP_CENTER, "%s", id(weather_state).state.c_str());
+      it.printf(image_size + padding, weather_y, id(roboto_header_regular), Color::WHITE, "%.0f°", id(weather_temperature).state);
+      if (id(weather_precipitation).state != 0) {
+        it.printf(image_size + (4 * regular_font_size) + 24 + padding, weather_y, id(roboto_text), Color::WHITE, "%H: %.0f°  L: %.0f°  Precip: %.2f\"", id(weather_temperature_high).state, id(weather_temperature_low).state, id(weather_precipitation).state);
+      } else {
+        it.printf(image_size + (4 * regular_font_size) + 24 + padding, weather_y, id(roboto_text), Color::WHITE, "%H: %.0f°  L: %.0f°", id(weather_temperature_high).state, id(weather_temperature_low).state);
       }
+      
+      it.printf(image_size + (4 * regular_font_size) + 24 + padding, weather_y + regular_font_size + padding, id(roboto_text), Color::WHITE, "%s", id(nws_forecast).state.c_str());
+
 
       // Sunrise and sunset
-      it.image(3 * (it.get_width() / 4), weather_y, id(sunrise_icon));
-      it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), weather_y + 24, id(roboto_text), Color::WHITE, TextAlign::CENTER_VERTICAL, "%s", id(sunrise_time).state.c_str());
-      it.image(3 * (it.get_width() / 4), weather_y + 24 + (2 * padding), id(sunset_icon));
-      it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), weather_y + 48 + (2 * padding), id(roboto_text), Color::WHITE, TextAlign::CENTER_VERTICAL, "%s", id(sunset_time).state.c_str());
+      it.image(3 * (it.get_width() / 4), weather_y - padding, id(sunrise_icon));
+      it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), weather_y + 24 - padding, id(roboto_text), Color::WHITE, TextAlign::CENTER_VERTICAL, "%s", id(sunrise_time).state.c_str());
+      it.image(3 * (it.get_width() / 4), weather_y + 24 + (2 * padding) - padding, id(sunset_icon));
+      it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), weather_y + 48 + (2 * padding) - padding, id(roboto_text), Color::WHITE, TextAlign::CENTER_VERTICAL, "%s", id(sunset_time).state.c_str());
+
+      // Message
+      it.line(0, message_line_y, it.get_width(), message_line_y, Color::WHITE);
+      it.image(0, message_line_y + padding, id(message_icon));
+      it.printf(image_size + padding, message_line_y + padding, id(roboto_text), Color::WHITE, "%s", id(message_text).state.c_str());
       
       // Calendar icons and text
-      it.line(0, line_y, it.get_width(), line_y, Color::WHITE);
-      it.line(it.get_width() / 2, line_y, it.get_width() / 2, it.get_height(), Color::WHITE);
-      it.image(0, line_y + padding, id(calendar));
-      it.printf(image_size + padding, line_y + padding, id(roboto_header_regular), Color::WHITE, "Crypto");
-      it.image(it.get_width() / 2, line_y + padding, id(calendar));
-      it.printf((it.get_width() / 2) + image_size + padding, line_y + padding, id(roboto_header_regular), Color::WHITE, "Tinker");
+      it.line(0, calendar_line_y, it.get_width(), calendar_line_y, Color::WHITE);
+      it.line(it.get_width() / 2, calendar_line_y, it.get_width() / 2, it.get_height(), Color::WHITE);
+      it.image(0, calendar_line_y + padding, id(calendar));
+      it.printf(image_size + padding, calendar_line_y + padding, id(roboto_header_regular), Color::WHITE, "Crypto");
+      it.image(it.get_width() / 2, calendar_line_y + padding, id(calendar));
+      it.printf((it.get_width() / 2) + image_size + padding, calendar_line_y + padding, id(roboto_header_regular), Color::WHITE, "Tinker");
       
       // Crypto calendar
-      it.circle(circle_x, circle_y, circle_radius, Color::WHITE);
-      it.printf(circle_x, circle_y - circle_radius - regular_font_size, id(roboto_text_small), Color::WHITE, TextAlign::TOP_CENTER, "%s", crypto_event_start_weekday_buffer);
-      it.printf(circle_x, circle_y, id(roboto_text), Color::WHITE, TextAlign::CENTER, "%s", crypto_event_start_date_buffer);
+      it.circle(crypto_calendar_circle_x, calendar_circle_y, circle_radius, Color::WHITE);
+      it.printf(crypto_calendar_circle_x, calendar_circle_y - circle_radius - regular_font_size, id(roboto_text_small), Color::WHITE, TextAlign::TOP_CENTER, "%s", crypto_event_start_weekday_buffer);
+      it.printf(crypto_calendar_circle_x, calendar_circle_y, id(roboto_text), Color::WHITE, TextAlign::CENTER, "%s", crypto_event_start_date_buffer);
 
-      it.printf(circle_x + circle_radius + (2 * padding), circle_y - (padding / 2), id(roboto_text), Color::WHITE, TextAlign::BOTTOM, "%s", id(calendar_crypto).state.c_str());
+      it.printf(crypto_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y - (padding / 2), id(roboto_text), Color::WHITE, TextAlign::BOTTOM, "%s", id(calendar_crypto).state.c_str());
       if (id(calendar_crypto_all_day).state) {
-        it.printf(circle_x + circle_radius + (2 * padding), circle_y + (padding / 2), id(roboto_text_small), Color::WHITE, TextAlign::TOP, "%s", "All day");
+        it.printf(crypto_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y + (padding / 2), id(roboto_text_small), Color::WHITE, TextAlign::TOP, "%s", "All day");
       } else { 
-        it.printf(circle_x + circle_radius + (2 * padding), circle_y + (padding / 2), id(roboto_text_small), Color::WHITE, TextAlign::TOP, "%s - %s", crypto_event_start_time_buffer, crypto_event_end_time_buffer);
+        it.printf(crypto_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y + (padding / 2), id(roboto_text_small), Color::WHITE, TextAlign::TOP, "%s - %s", crypto_event_start_time_buffer, crypto_event_end_time_buffer);
       }
+
+      // Tinker calendar
+      it.circle(dawg_calendar_circle_x, calendar_circle_y, circle_radius, Color::WHITE);
+      it.printf(dawg_calendar_circle_x, calendar_circle_y - circle_radius - regular_font_size, id(roboto_text_small), Color::WHITE, TextAlign::TOP_CENTER, "%s", dawg_event_start_weekday_buffer);
+      it.printf(dawg_calendar_circle_x, calendar_circle_y, id(roboto_text), Color::WHITE, TextAlign::CENTER, "%s", dawg_event_start_date_buffer);
+
+      it.printf(dawg_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y - (padding / 2), id(roboto_text), Color::WHITE, TextAlign::BOTTOM, "%s", id(calendar_dawg).state.c_str());
+      if (id(calendar_dawg_all_day).state) {
+        it.printf(dawg_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y + (padding / 2), id(roboto_text_small), Color::WHITE, TextAlign::TOP, "%s", "All day");
+      } else { 
+        it.printf(dawg_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y + (padding / 2), id(roboto_text_small), Color::WHITE, TextAlign::TOP, "%s - %s", dawg_event_start_time_buffer, dawg_event_end_time_buffer);
+      }
+
+# Automation to adjust intensity of TM1637
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          //float light_level = id(ambient_light_level).state;
+          //if (light_level < 2.2) {
+          //  intensity = 0;  // Dim
+          //} else if (light_level < 2.6) {
+          //  intensity = 2;  // Medium
+          //}
+          int intensity = 0;  // Default to lowest brightness
+          if (id(clock_brightness).state) {
+              intensity = 7;
+          }
+          id(tm1637_display).set_intensity(intensity);
 
 # Enable logging
 logger:

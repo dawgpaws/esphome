@@ -1,0 +1,17 @@
+substitutions:
+  name: airlytix-es1-9c265c
+  friendly_name: Airlytix AQI Sensor
+packages:
+  airlytix.es1: github://airlytix/configuration/airlytix-es1.yaml@main
+esphome:
+  name: ${name}
+  name_add_mac_suffix: false
+  friendly_name: ${friendly_name}
+api:
+  encryption:
+    key: N0s5ZLGIPV9mv59F2TrNnFjo8vR5D2S0PgccOnbzvRs=
+
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
