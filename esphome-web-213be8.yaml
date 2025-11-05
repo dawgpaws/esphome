@@ -46,7 +46,57 @@ sensor:
     entity_id: input_number.forecast_precipitation
     id: weather_precipitation
     internal: true
-    
+  - platform: homeassistant
+    id: forecast_day1_temp_high
+    entity_id: sensor.weather_forecast_day_1
+    attribute: temp_high
+    internal: true
+  - platform: homeassistant
+    id: forecast_day1_temp_low
+    entity_id: sensor.weather_forecast_day_1
+    attribute: temp_low
+    internal: true
+  - platform: homeassistant
+    id: forecast_day2_temp_high
+    entity_id: sensor.weather_forecast_day_2
+    attribute: temp_high
+    internal: true
+  - platform: homeassistant
+    id: forecast_day2_temp_low
+    entity_id: sensor.weather_forecast_day_2
+    attribute: temp_low
+    internal: true
+  - platform: homeassistant
+    id: forecast_day3_temp_high
+    entity_id: sensor.weather_forecast_day_3
+    attribute: temp_high
+    internal: true
+  - platform: homeassistant
+    id: forecast_day3_temp_low
+    entity_id: sensor.weather_forecast_day_3
+    attribute: temp_low
+    internal: true
+  - platform: homeassistant
+    id: forecast_day4_temp_high
+    entity_id: sensor.weather_forecast_day_4
+    attribute: temp_high
+    internal: true
+  - platform: homeassistant
+    id: forecast_day4_temp_low
+    entity_id: sensor.weather_forecast_day_4
+    attribute: temp_low
+    internal: true
+  - platform: homeassistant
+    id: forecast_day5_temp_high
+    entity_id: sensor.weather_forecast_day_5
+    attribute: temp_high
+    internal: true
+  - platform: homeassistant
+    id: forecast_day5_temp_low
+    entity_id: sensor.weather_forecast_day_5
+    attribute: temp_low
+    internal: true
+
 text_sensor:
   - platform: homeassistant
     name: "Message"
@@ -113,6 +163,26 @@ text_sensor:
     attribute: end_time
     id: calendar_dawg_end
     internal: true
+  - platform: homeassistant
+    id: forecast_day1_condition
+    entity_id: sensor.weather_forecast_day_1
+    internal: true
+  - platform: homeassistant
+    id: forecast_day2_condition
+    entity_id: sensor.weather_forecast_day_2
+    internal: true
+  - platform: homeassistant
+    id: forecast_day3_condition
+    entity_id: sensor.weather_forecast_day_3
+    internal: true
+  - platform: homeassistant
+    id: forecast_day4_condition
+    entity_id: sensor.weather_forecast_day_4
+    internal: true
+  - platform: homeassistant
+    id: forecast_day5_condition
+    entity_id: sensor.weather_forecast_day_5
+    internal: true
 
 binary_sensor:
   - platform: homeassistant
@@ -166,7 +236,6 @@ image:
     type: BINARY
     transparency: chroma_key
     resize: 64x64
-    dither: FLOYDSTEINBERG
   images:
   - file: mdi:weather-sunny
     id: sunny
@@ -186,6 +255,33 @@ image:
     id: nt_clear
   - file: mdi:weather-cloudy-alert
     id: unknown
+  - file: mdi:weather-sunny
+    id: sunny_small
+    resize: 32x32
+  - file: mdi:weather-fog
+    id: foggy_small
+    resize: 32x32
+  - file: mdi:weather-rainy
+    id: rainy_small
+    resize: 32x32
+  - file: mdi:weather-cloudy
+    id: cloudy_small
+    resize: 32x32
+  - file: mdi:weather-partly-cloudy
+    id: partlycloudy_small
+    resize: 32x32
+  - file: mdi:weather-night-partly-cloudy
+    id: nt_partlycloudy_small
+    resize: 32x32
+  - file: mdi:weather-sunny
+    id: clear_small
+    resize: 32x32
+  - file: mdi:weather-night
+    id: nt_clear_small
+    resize: 32x32
+  - file: mdi:weather-cloudy-alert
+    id: unknown_small
+    resize: 32x32
   - file: mdi:email
     id: message_icon
   - file: mdi:calendar
@@ -228,7 +324,7 @@ display:
       inverted: true
     reset_pin: 26
     model: 7.50inV2
-    update_interval: 30s
+    update_interval: 300s
     lambda: |-
       it.fill(Color::BLACK);
       const bool debug = false;
@@ -237,7 +333,7 @@ display:
       const int regular_font_size = 24;
       const int small_font_size = 16;
       const int padding = 9;
-      const int message_line_y = 218;
+      const int message_line_y = 200;
       const int weather_x = 0;
       const int weather_y = (message_line_y - big_font_size) / 2 + (big_font_size / 2);
       const int calendar_line_y = 300;
@@ -246,6 +342,10 @@ display:
       const int crypto_calendar_circle_x = (circle_radius / 2) + (2 * padding);  // Center X coordinate for the circle
       const int dawg_calendar_circle_x = crypto_calendar_circle_x + (it.get_width() / 2);
       const int calendar_circle_y = calendar_height + circle_radius + (2 * padding);  // Center Y coordinate for the circle
+      const int weather_section_width = it.get_width() - (2 * padding);
+      const int weather_section_height = calendar_line_y - message_line_y;
+      const int weather_section_y = message_line_y + padding;
+      const int weather_section_day_width = weather_section_width / 5;
 
       // Clock
       if (id(bedtime).state) {
@@ -254,7 +354,13 @@ display:
       } else {
         it.strftime(it.get_width() / 2, 0, id(roboto_header_bold), TextAlign::TOP_CENTER, "%a %x", id(datetime).now());
       }
+
+      // Get current day of week (0 = Sunday, 1 = Monday, etc.)
+      auto time = id(datetime).now();
+      int current_day = time.day_of_week;
       
+      // Day abbreviations
+      const char* days[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
       
       // Parse Times
       struct tm crypto_event_start_time_struct;
@@ -334,10 +440,80 @@ display:
       it.image(3 * (it.get_width() / 4), weather_y + 24 + (2 * padding) - padding, id(sunset_icon));
       it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), weather_y + 48 + (2 * padding) - padding, id(roboto_text), Color::WHITE, TextAlign::CENTER_VERTICAL, "%s", id(sunset_time).state.c_str());
 
-      // Message
-      it.line(0, message_line_y, it.get_width(), message_line_y, Color::WHITE);
-      it.image(0, message_line_y + padding, id(message_icon));
-      it.printf(image_size + padding, message_line_y + padding, id(roboto_text), Color::WHITE, "%s", id(message_text).state.c_str());
+
+      // Draw each day's forecast
+      for (int i = 0; i < 5; i++) {
+        int x = padding + (i * weather_section_day_width);
+        int y = weather_section_y;
+        int center_x = x + weather_section_day_width/2;
+        
+        // Calculate which day of week this forecast is for
+        int forecast_day = (current_day + i) % 7;
+        
+        // Select the appropriate sensors based on day
+        std::string condition;
+        float temp_high, temp_low;
+        
+        if (i == 0) {
+          condition = id(forecast_day1_condition).state;
+          temp_high = id(forecast_day1_temp_high).state;
+          temp_low = id(forecast_day1_temp_low).state;
+        } else if (i == 1) {
+          condition = id(forecast_day2_condition).state;
+          temp_high = id(forecast_day2_temp_high).state;
+          temp_low = id(forecast_day2_temp_low).state;
+        } else if (i == 2) {
+          condition = id(forecast_day3_condition).state;
+          temp_high = id(forecast_day3_temp_high).state;
+          temp_low = id(forecast_day3_temp_low).state;
+        } else if (i == 3) {
+          condition = id(forecast_day4_condition).state;
+          temp_high = id(forecast_day4_temp_high).state;
+          temp_low = id(forecast_day4_temp_low).state;
+        } else {
+          condition = id(forecast_day5_condition).state;
+          temp_high = id(forecast_day5_temp_high).state;
+          temp_low = id(forecast_day5_temp_low).state;
+        }
+        
+        // Display day of week at top
+        it.printf(center_x, y, id(roboto_text), TextAlign::TOP_CENTER, "%s", days[forecast_day]);
+        
+        // Icon and temps side by side, centered as a group
+        int content_y = y + 35;  // Position below day name
+        
+        // Icon is 32px wide, let's say temps take ~30px, and 8px gap between them
+        // Total width of group: 32 + 8 + 30 = 70px
+        // So we offset by 35px left from center
+        int group_offset = 35;
+        int icon_x = center_x - group_offset;
+        int temp_x = icon_x + 32 + 8;  // Icon width + gap
+        
+        // Select and display the appropriate icon
+        if (condition == "sunny") {
+          it.image(icon_x, content_y, id(sunny_small), ImageAlign::TOP_LEFT);
+        } else if (condition == "fog" || condition == "foggy") {
+          it.image(icon_x, content_y, id(foggy_small), ImageAlign::TOP_LEFT);
+        } else if (condition == "rainy") {
+          it.image(icon_x, content_y, id(rainy_small), ImageAlign::TOP_LEFT);
+        } else if (condition == "cloudy") {
+          it.image(icon_x, content_y, id(cloudy_small), ImageAlign::TOP_LEFT);
+        } else if (condition == "partlycloudy") {
+          it.image(icon_x, content_y, id(partlycloudy_small), ImageAlign::TOP_LEFT);
+        } else if (condition == "clear-night") {
+          it.image(icon_x, content_y, id(nt_clear_small), ImageAlign::TOP_LEFT);
+        } else if (condition == "partlycloudy-night") {
+          it.image(icon_x, content_y, id(nt_partlycloudy_small), ImageAlign::TOP_LEFT);
+        } else if (condition == "clear") {
+          it.image(icon_x, content_y, id(clear_small), ImageAlign::TOP_LEFT);
+        } else {
+          it.image(icon_x, content_y, id(unknown_small), ImageAlign::TOP_LEFT);
+        }
+        
+        // Display temperatures to the right of icon, vertically centered with icon
+        it.printf(temp_x, content_y + 8, id(roboto_text_small), TextAlign::CENTER_LEFT, "%.0f°", temp_high);
+        it.printf(temp_x, content_y + 24, id(roboto_text_small), TextAlign::CENTER_LEFT, "%.0f°", temp_low);
+      }
       
       // Calendar icons and text
       it.line(0, calendar_line_y, it.get_width(), calendar_line_y, Color::WHITE);
