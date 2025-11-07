@@ -36,6 +36,16 @@ sensor:
     id: tinker_bike_rear_tire_pressure
     internal: true
   - platform: homeassistant
+    name: "Bathroom Temp"
+    entity_id: sensor.bathroom_sensor_temperature
+    id: bathroom_temp
+    internal: true
+  - platform: homeassistant
+    name: "Bathroom Humidity"
+    entity_id: sensor.bathroom_sensor_humidity
+    id: bathroom_humidity
+    internal: true
+  - platform: homeassistant
     name: "Weather Temperature"
     entity_id: weather.home
     attribute: temperature
@@ -295,6 +305,12 @@ image:
   - file: mdi:bicycle
     id: bike
     resize: 32x32
+  - file: mdi:thermometer
+    id: thermometer
+    resize: 32x32
+  - file: mdi:water-percent
+    id: humidity
+    resize: 32x32
   - file: mdi:email
     id: message_icon
   - file: mdi:calendar
@@ -362,12 +378,19 @@ display:
       const int weather_section_day_width = weather_section_width / 5;
 
       // Clock
+      it.strftime(padding, padding, id(roboto_header_regular), "%a %x", id(datetime).now());
       if (id(bedtime).state) {
         it.image(0, 0, id(bedtime_icon));
-        it.printf(image_size + padding, 0, id(roboto_header_bold), Color::WHITE, "It's bedtime!");
+        it.printf(32 + padding, regular_font_size + padding, id(roboto_header_regular), Color::WHITE, "It's bedtime!");
       } else {
-        it.strftime(it.get_width() / 2, 0, id(roboto_header_bold), TextAlign::TOP_CENTER, "%a %x", id(datetime).now());
+        
       }
+
+      // Bathroom Temp + Humidity
+      it.image(3 * (it.get_width() / 4) + padding - 2, padding, id(thermometer));
+      it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), padding, id(roboto_text), Color::WHITE, TextAlign::TOP_LEFT, "%.0f°", id(bathroom_temp).state);
+      it.image(3 * (it.get_width() / 4) + padding - 2, 30 + padding, id(humidity));
+      it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), 30 + padding, id(roboto_text), Color::WHITE, TextAlign::TOP_LEFT, "%.0f%%", id(bathroom_humidity).state);
 
       // Get current day of week (0 = Sunday, 1 = Monday, etc.)
       auto time = id(datetime).now();
