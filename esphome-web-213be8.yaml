@@ -32,6 +32,11 @@ sensor:
     id: weather_temperature
     internal: true
   - platform: homeassistant
+    name: "Outside AQI"
+    entity_id: sensor.olive_st_seattle_washington_usa_air_quality_index
+    id: weather_outside_aqi
+    internal: true
+  - platform: homeassistant
     name: "Weather Temperature High"
     entity_id: input_number.forecast_temp_high
     id: weather_temperature_high
@@ -40,11 +45,6 @@ sensor:
     name: "Weather Temperature Low"
     entity_id: input_number.forecast_temp_low
     id: weather_temperature_low
-    internal: true
-  - platform: homeassistant
-    name: "Weather Precipitation"
-    entity_id: input_number.forecast_precipitation
-    id: weather_precipitation
     internal: true
   - platform: homeassistant
     id: forecast_day1_temp_high
@@ -426,20 +426,18 @@ display:
         it.printf(weather_x, weather_y + image_size - 8, id(roboto_debug), Color::WHITE, "%s", id(weather_state).state.c_str());
       }
       it.printf(image_size + padding, weather_y, id(roboto_header_regular), Color::WHITE, "%.0f°", id(weather_temperature).state);
-      if (id(weather_precipitation).state != 0) {
-        it.printf(image_size + (4 * regular_font_size) + 24 + padding, weather_y, id(roboto_text), Color::WHITE, "%H: %.0f°  L: %.0f°  Precip: %.2f\"", id(weather_temperature_high).state, id(weather_temperature_low).state, id(weather_precipitation).state);
-      } else {
-        it.printf(image_size + (4 * regular_font_size) + 24 + padding, weather_y, id(roboto_text), Color::WHITE, "%H: %.0f°  L: %.0f°", id(weather_temperature_high).state, id(weather_temperature_low).state);
-      }
-      
-      it.printf(image_size + (4 * regular_font_size) + 24 + padding, weather_y + regular_font_size + padding, id(roboto_text), Color::WHITE, "%s", id(nws_forecast).state.c_str());
+      it.printf(image_size + (4 * regular_font_size), weather_y + padding, id(roboto_text_small), Color::WHITE, "%.0f°", id(weather_temperature_high).state);
+      it.printf(image_size + (4 * regular_font_size), weather_y + small_font_size + (2 * padding), id(roboto_text_small), Color::WHITE, "%.0f°", id(weather_temperature_low).state);
+
+      it.printf(image_size + (5 * regular_font_size) + 24 + padding, weather_y, id(roboto_text), Color::WHITE, "%s", id(nws_forecast).state.c_str());
+      it.printf(image_size + (5 * regular_font_size) + 24 + padding, weather_y + regular_font_size + padding, id(roboto_text), Color::WHITE, "%.0f AQI", id(weather_outside_aqi).state);
 
 
       // Sunrise and sunset
       it.image(3 * (it.get_width() / 4), weather_y - padding, id(sunrise_icon));
       it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), weather_y + 24 - padding, id(roboto_text), Color::WHITE, TextAlign::CENTER_VERTICAL, "%s", id(sunrise_time).state.c_str());
-      it.image(3 * (it.get_width() / 4), weather_y + 24 + (2 * padding) - padding, id(sunset_icon));
-      it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), weather_y + 48 + (2 * padding) - padding, id(roboto_text), Color::WHITE, TextAlign::CENTER_VERTICAL, "%s", id(sunset_time).state.c_str());
+      it.image(3 * (it.get_width() / 4), weather_y + 24 + padding, id(sunset_icon));
+      it.printf(3 * (it.get_width() / 4) + 24 + (3 * padding), weather_y + 48 + padding, id(roboto_text), Color::WHITE, TextAlign::CENTER_VERTICAL, "%s", id(sunset_time).state.c_str());
 
 
       // Draw each day's forecast
