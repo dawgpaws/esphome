@@ -324,10 +324,11 @@ display:
       inverted: true
     reset_pin: 26
     model: 7.50inV2
-    update_interval: 300s
+    update_interval: 30s
     lambda: |-
       it.fill(Color::BLACK);
       const bool debug = false;
+      const int event_truncate_length = 26;
       const int image_size = 64;
       const int big_font_size = 64;
       const int regular_font_size = 24;
@@ -527,8 +528,12 @@ display:
       it.circle(crypto_calendar_circle_x, calendar_circle_y, circle_radius, Color::WHITE);
       it.printf(crypto_calendar_circle_x, calendar_circle_y - circle_radius - regular_font_size, id(roboto_text_small), Color::WHITE, TextAlign::TOP_CENTER, "%s", crypto_event_start_weekday_buffer);
       it.printf(crypto_calendar_circle_x, calendar_circle_y, id(roboto_text), Color::WHITE, TextAlign::CENTER, "%s", crypto_event_start_date_buffer);
-
-      it.printf(crypto_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y - (padding / 2), id(roboto_text), Color::WHITE, TextAlign::BOTTOM, "%s", id(calendar_crypto).state.c_str());
+      std::string crypto_calendar_state_text = id(calendar_crypto).state.c_str();
+      if (crypto_calendar_state_text.length() > event_truncate_length) {
+        crypto_calendar_state_text = crypto_calendar_state_text.substr(0, event_truncate_length) + "...";
+      }
+      const char* crypto_calendar_display_text = crypto_calendar_state_text.c_str();
+      it.printf(crypto_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y - (padding / 2), id(roboto_text), Color::WHITE, TextAlign::BOTTOM, "%s", crypto_calendar_display_text);
       if (id(calendar_crypto_all_day).state) {
         it.printf(crypto_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y + (padding / 2), id(roboto_text_small), Color::WHITE, TextAlign::TOP, "%s", "All day");
       } else { 
@@ -539,8 +544,12 @@ display:
       it.circle(dawg_calendar_circle_x, calendar_circle_y, circle_radius, Color::WHITE);
       it.printf(dawg_calendar_circle_x, calendar_circle_y - circle_radius - regular_font_size, id(roboto_text_small), Color::WHITE, TextAlign::TOP_CENTER, "%s", dawg_event_start_weekday_buffer);
       it.printf(dawg_calendar_circle_x, calendar_circle_y, id(roboto_text), Color::WHITE, TextAlign::CENTER, "%s", dawg_event_start_date_buffer);
-
-      it.printf(dawg_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y - (padding / 2), id(roboto_text), Color::WHITE, TextAlign::BOTTOM, "%s", id(calendar_dawg).state.c_str());
+      std::string tinker_calendar_state_text = id(calendar_dawg).state.c_str();
+      if (tinker_calendar_state_text.length() > event_truncate_length) {
+        tinker_calendar_state_text = tinker_calendar_state_text.substr(0, event_truncate_length) + "...";
+      }
+      const char* tinker_calendar_display_text = tinker_calendar_state_text.c_str();
+      it.printf(dawg_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y - (padding / 2), id(roboto_text), Color::WHITE, TextAlign::BOTTOM, "%s", tinker_calendar_display_text);
       if (id(calendar_dawg_all_day).state) {
         it.printf(dawg_calendar_circle_x + circle_radius + (2 * padding), calendar_circle_y + (padding / 2), id(roboto_text_small), Color::WHITE, TextAlign::TOP, "%s", "All day");
       } else { 
