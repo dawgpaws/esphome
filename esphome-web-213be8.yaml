@@ -26,6 +26,16 @@ sensor:
     attenuation: auto
     update_interval: 1s
   - platform: homeassistant
+    name: "Tinker Bike Front Tire"
+    entity_id: sensor.tinker_bike_front_tire_pressure
+    id: tinker_bike_front_tire_pressure
+    internal: true
+  - platform: homeassistant
+    name: "Tinker Bike Rear Tire"
+    entity_id: sensor.tinker_bike_rear_tire_pressure
+    id: tinker_bike_rear_tire_pressure
+    internal: true
+  - platform: homeassistant
     name: "Weather Temperature"
     entity_id: weather.home
     attribute: temperature
@@ -282,6 +292,9 @@ image:
   - file: mdi:weather-cloudy-alert
     id: unknown_small
     resize: 32x32
+  - file: mdi:bicycle
+    id: bike
+    resize: 32x32
   - file: mdi:email
     id: message_icon
   - file: mdi:calendar
@@ -521,6 +534,11 @@ display:
       it.printf(image_size + padding, calendar_line_y + padding, id(roboto_header_regular), Color::WHITE, "Crypto");
       it.image(it.get_width() / 2, calendar_line_y + padding, id(calendar));
       it.printf((it.get_width() / 2) + image_size + padding, calendar_line_y + padding, id(roboto_header_regular), Color::WHITE, "Tinker");
+
+      // Bike
+      it.printf((it.get_width() / 2) + image_size + (9 * regular_font_size), calendar_line_y + 29, id(roboto_text_small), Color::WHITE, "%.0f", tinker_bike_front_tire_pressure);
+      it.image((it.get_width() / 2) + image_size + (10 * regular_font_size), calendar_line_y + 23, id(bike));
+      it.printf((it.get_width() / 2) + image_size + (11 * regular_font_size) + 14, calendar_line_y + 29, id(roboto_text_small), Color::WHITE, "%.0f", tinker_bike_front_tire_pressure);
       
       // Crypto calendar
       it.circle(crypto_calendar_circle_x, calendar_circle_y, circle_radius, Color::WHITE);
