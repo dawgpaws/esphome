@@ -379,12 +379,12 @@ display:
 
       // Clock
       it.strftime(padding, padding, id(roboto_header_regular), "%a %x", id(datetime).now());
-      if (id(bedtime).state) {
-        it.image(0, 0, id(bedtime_icon));
-        it.printf(32 + padding, regular_font_size + padding, id(roboto_header_regular), Color::WHITE, "It's bedtime!");
-      } else {
+      // if (id(bedtime).state) {
+      //   it.image(0, 0, id(bedtime_icon));
+      //   it.printf(32 + padding, regular_font_size + padding, id(roboto_header_regular), Color::WHITE, "It's bedtime!");
+      // } else {
         
-      }
+      // }
 
       // Bathroom Temp + Humidity
       it.image(3 * (it.get_width() / 4) + padding - 2, padding, id(thermometer));
@@ -402,11 +402,13 @@ display:
       // Parse Times
       struct tm crypto_event_start_time_struct;
       memset(&crypto_event_start_time_struct, 0, sizeof(struct tm));
-      strptime(id(calendar_crypto_start).state.c_str(), "%Y-%m-%d %H:%M:%S", &crypto_event_start_time_struct);
+      strptime(id(calendar_crypto_start).state.c_str(), "%Y-%m-%dT%H:%M:%S", &crypto_event_start_time_struct);
+      ESP_LOGI("calendar", "Crypto Event Start Time: %s", id(calendar_crypto_start).state.c_str());
 
       struct tm crypto_event_end_time_struct;
       memset(&crypto_event_end_time_struct, 0, sizeof(struct tm));
-      strptime(id(calendar_crypto_end).state.c_str(), "%Y-%m-%d %H:%M:%S", &crypto_event_end_time_struct);
+      strptime(id(calendar_crypto_end).state.c_str(), "%Y-%m-%dT%H:%M:%S", &crypto_event_end_time_struct);
+      ESP_LOGI("calendar", "Crypto Event End Time: %s", id(calendar_crypto_end).state.c_str());
 
       char crypto_event_start_time_buffer[12] = {};
       strftime(crypto_event_start_time_buffer, sizeof(crypto_event_start_time_buffer), "%I:%M %p", &crypto_event_start_time_struct);
@@ -447,7 +449,7 @@ display:
         it.image(weather_x, weather_y, id(sunny));
       } else if (id(weather_state).state == "cloudy") {
         it.image(weather_x, weather_y, id(cloudy));
-      } else if (id(weather_state).state == "foggy") {
+      } else if (id(weather_state).state == "fog") {
         it.image(weather_x, weather_y, id(foggy));
       } else if (id(weather_state).state == "partlycloudy") {
         if (id(sun).state == "below_horizon") {
