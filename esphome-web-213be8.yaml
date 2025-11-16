@@ -364,7 +364,7 @@ display:
       inverted: true
     reset_pin: 26
     model: 7.50inV2
-    update_interval: 30s
+    update_interval: 300s
     lambda: |-
       it.fill(Color::BLACK);
       const bool debug = false;
