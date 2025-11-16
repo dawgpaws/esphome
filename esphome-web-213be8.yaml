@@ -388,6 +388,12 @@ display:
       const int weather_section_y = message_line_y + padding;
       const int weather_section_day_width = weather_section_width / 5;
 
+      auto is_same_date = [](struct tm event_time, esphome::ESPTime current_time) {
+        return (event_time.tm_year == current_time.year - 1900 &&
+                event_time.tm_mon == current_time.month - 1 &&
+                event_time.tm_mday == current_time.day_of_month);
+      };
+
       // Clock
       it.strftime(padding, padding, id(roboto_header_regular), "%a %x", id(datetime).now());
       // if (id(bedtime).state) {
@@ -414,12 +420,12 @@ display:
       struct tm crypto_event_start_time_struct;
       memset(&crypto_event_start_time_struct, 0, sizeof(struct tm));
       strptime(id(calendar_crypto_start).state.c_str(), "%Y-%m-%dT%H:%M:%S", &crypto_event_start_time_struct);
-      ESP_LOGI("calendar", "Crypto Event Start Time: %s", id(calendar_crypto_start).state.c_str());
+      ESP_LOGD("calendar", "Crypto Event Start Time: %s", id(calendar_crypto_start).state.c_str());
 
       struct tm crypto_event_end_time_struct;
       memset(&crypto_event_end_time_struct, 0, sizeof(struct tm));
       strptime(id(calendar_crypto_end).state.c_str(), "%Y-%m-%dT%H:%M:%S", &crypto_event_end_time_struct);
-      ESP_LOGI("calendar", "Crypto Event End Time: %s", id(calendar_crypto_end).state.c_str());
+      ESP_LOGD("calendar", "Crypto Event End Time: %s", id(calendar_crypto_end).state.c_str());
 
       char crypto_event_start_time_buffer[12] = {};
       strftime(crypto_event_start_time_buffer, sizeof(crypto_event_start_time_buffer), "%I:%M %p", &crypto_event_start_time_struct);
@@ -587,14 +593,23 @@ display:
       it.printf((it.get_width() / 2) + image_size + padding, calendar_line_y + padding, id(roboto_header_regular), Color::WHITE, "Tinker");
 
       // Bike
-      it.printf((it.get_width() / 2) + image_size + (9 * regular_font_size), calendar_line_y + 29, id(roboto_text_small), Color::WHITE, "%.0f", tinker_bike_front_tire_pressure);
+      it.printf((it.get_width() / 2) + image_size + (9 * regular_font_size), calendar_line_y + 29, id(roboto_text_small), Color::WHITE, "%.0f", tinker_bike_rear_tire_pressure);
       it.image((it.get_width() / 2) + image_size + (10 * regular_font_size), calendar_line_y + 23, id(bike));
       it.printf((it.get_width() / 2) + image_size + (11 * regular_font_size) + 14, calendar_line_y + 29, id(roboto_text_small), Color::WHITE, "%.0f", tinker_bike_front_tire_pressure);
       
       // Crypto calendar
-      it.circle(crypto_calendar_circle_x, calendar_circle_y, circle_radius, Color::WHITE);
+      bool crypto_is_today = is_same_date(crypto_event_start_time_struct, time);
+      ESP_LOGD("calendar", "Crypto Is Today: %d", crypto_is_today);
+      Color crypto_date_color = crypto_is_today ? Color::BLACK : Color::WHITE;
+
+      if (crypto_is_today) {
+        it.filled_circle(crypto_calendar_circle_x, calendar_circle_y, circle_radius, Color::WHITE);
+      } else {
+        it.circle(crypto_calendar_circle_x, calendar_circle_y, circle_radius, Color::WHITE);
+      }
+      
       it.printf(crypto_calendar_circle_x, calendar_circle_y - circle_radius - regular_font_size, id(roboto_text_small), Color::WHITE, TextAlign::TOP_CENTER, "%s", crypto_event_start_weekday_buffer);
-      it.printf(crypto_calendar_circle_x, calendar_circle_y, id(roboto_text), Color::WHITE, TextAlign::CENTER, "%s", crypto_event_start_date_buffer);
+      it.printf(crypto_calendar_circle_x, calendar_circle_y, id(roboto_text), crypto_date_color, TextAlign::CENTER, "%s", crypto_event_start_date_buffer);
       std::string crypto_calendar_state_text = id(calendar_crypto).state.c_str();
       if (crypto_calendar_state_text.length() > event_truncate_length) {
         crypto_calendar_state_text = crypto_calendar_state_text.substr(0, event_truncate_length) + "...";
@@ -608,9 +623,19 @@ display:
       }
 
       // Tinker calendar
-      it.circle(dawg_calendar_circle_x, calendar_circle_y, circle_radius, Color::WHITE);
+      bool dawg_is_today = is_same_date(dawg_event_start_time_struct, time);
+      ESP_LOGD("calendar", "Dawg Is Today: %d", dawg_is_today);
+      Color dawg_date_color = dawg_is_today ? Color::BLACK : Color::WHITE;
+
+      if (dawg_is_today) {
+        it.filled_circle(dawg_calendar_circle_x, calendar_circle_y, circle_radius, Color::WHITE);
+      } else {
+        it.circle(dawg_calendar_circle_x, calendar_circle_y, circle_radius, Color::WHITE);
+      }
+
+      
       it.printf(dawg_calendar_circle_x, calendar_circle_y - circle_radius - regular_font_size, id(roboto_text_small), Color::WHITE, TextAlign::TOP_CENTER, "%s", dawg_event_start_weekday_buffer);
-      it.printf(dawg_calendar_circle_x, calendar_circle_y, id(roboto_text), Color::WHITE, TextAlign::CENTER, "%s", dawg_event_start_date_buffer);
+      it.printf(dawg_calendar_circle_x, calendar_circle_y, id(roboto_text), dawg_date_color, TextAlign::CENTER, "%s", dawg_event_start_date_buffer);
       std::string tinker_calendar_state_text = id(calendar_dawg).state.c_str();
       if (tinker_calendar_state_text.length() > event_truncate_length) {
         tinker_calendar_state_text = tinker_calendar_state_text.substr(0, event_truncate_length) + "...";
