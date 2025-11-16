@@ -116,6 +116,10 @@ sensor:
     entity_id: sensor.weather_forecast_day_5
     attribute: temp_low
     internal: true
+  - platform: homeassistant
+    id: nws_alerts_count
+    entity_id: sensor.nws_alerts
+    internal: true
 
 text_sensor:
   - platform: homeassistant
@@ -202,6 +206,10 @@ text_sensor:
   - platform: homeassistant
     id: forecast_day5_condition
     entity_id: sensor.weather_forecast_day_5
+    internal: true
+  - platform: homeassistant
+    id: nws_alerts_description
+    entity_id: sensor.nws_alert_description
     internal: true
 
 binary_sensor:
@@ -323,6 +331,9 @@ image:
   - file: "images/other/sunrise.png"
     id: sunrise_icon
     resize: 48x48
+  - file: mdi:alert
+    id: alert
+    resize: 32x32
 
 # Display
 spi:
@@ -463,12 +474,27 @@ display:
         it.image(weather_x, weather_y, id(unknown));
         it.printf(weather_x, weather_y + image_size - 8, id(roboto_debug), Color::WHITE, "%s", id(weather_state).state.c_str());
       }
+
       it.printf(image_size + padding, weather_y, id(roboto_header_regular), Color::WHITE, "%.0f°", id(weather_temperature).state);
       it.printf(image_size + (4 * regular_font_size), weather_y + padding, id(roboto_text_small), Color::WHITE, "%.0f°", id(weather_temperature_high).state);
       it.printf(image_size + (4 * regular_font_size), weather_y + small_font_size + (2 * padding), id(roboto_text_small), Color::WHITE, "%.0f°", id(weather_temperature_low).state);
 
-      it.printf(image_size + (5 * regular_font_size) + 24 + padding, weather_y, id(roboto_text), Color::WHITE, "%s", id(nws_forecast).state.c_str());
+      if (id(nws_alerts_count).state > 0) {
+        it.image(image_size + (5 * regular_font_size) + 24 + padding, weather_y, id(alert));
+        int nws_alerts_length = 25;
+        std::string nws_alert_text = id(nws_alerts_description).state.c_str();
+        if (nws_alert_text.length() > nws_alerts_length) {
+          nws_alert_text = nws_alert_text.substr(0, nws_alerts_length) + "...";
+        }
+        const char* nws_alert_display_text = nws_alert_text.c_str();
+
+        it.printf(image_size + (6 * regular_font_size) + 24 + (3 * padding), weather_y, id(roboto_text), Color::WHITE, "%s", nws_alert_display_text);
+      } else {
+        it.printf(image_size + (5 * regular_font_size) + 24 + padding, weather_y, id(roboto_text), Color::WHITE, "%s", id(nws_forecast).state.c_str());
+      }
+      
       it.printf(image_size + (5 * regular_font_size) + 24 + padding, weather_y + regular_font_size + padding, id(roboto_text), Color::WHITE, "%.0f AQI", id(weather_outside_aqi).state);
+      
 
 
       // Sunrise and sunset
